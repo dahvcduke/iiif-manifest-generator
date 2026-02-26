@@ -1,0 +1,17 @@
+{
+  "name": "iiif-manifest-generator",
+  "version": "0.0.1",
+  "license": "MIT",
+  "description": "Node CLI tool to generate IIIF Presentation 3 manifests from IIIF image URLs",
+  "main": "index.js",
+  "bin": {
+    "iiif-manifest": "bin/iiif-manifest.js"
+  },
+  "scripts": {
+    "manifest": "node bin/iiif-manifest.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "@archival-iiif/presentation-builder": "^1.5.3"
+  }
+}
