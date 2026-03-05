@@ -197,3 +197,23 @@ Notes for `--multi` JSON:
 - The tool creates one Canvas per image.
 - It attempts to resolve dimensions from IIIF `info.json` when possible.
 - If metadata fetch fails, use `--continue-on-error` to still produce a manifest.
+
+## Generate input from folders
+
+Use the reusable script to build a multi-manifest input JSON by counting files in each subfolder.
+
+Default run:
+
+```bash
+npm run manifest-input:from-folders
+```
+
+Custom paths/base URLs:
+
+```bash
+python3 scripts/generate_manifest_input_from_folders.py \
+  --images-root ./images \
+  --output ./manifest-input-new.json \
+  --manifest-base-url https://example.org/iiif/manifests \
+  --iiif-base-url https://images.example.org/iiif/3/my-collection
+```
