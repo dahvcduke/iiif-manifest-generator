@@ -2,7 +2,10 @@
 
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { generateManifestFromImageLinks } = require('../index');
+const {
+  generateManifestFromImageLinks,
+  generateManifestsFromRecursiveData
+} = require('../index');
 
 function printHelp() {
   process.stdout.write(
@@ -14,6 +17,7 @@ function printHelp() {
       `  --label <text>          Manifest label (required)\n` +
       `  --images <csv>          Comma-separated IIIF image links\n` +
       `  --input <file>          Text or JSON file with image links\n` +
+      `  --multi                 Generate multiple manifests from recursive JSON input\n` +
       `  --output <file>         Write manifest JSON to file (default: stdout)\n` +
       `  --summary <text>        Optional manifest summary\n` +
       `  --rights <uri>          Optional rights statement URI\n` +
@@ -42,6 +46,11 @@ function parseArgs(argv) {
 
     if (arg === '--continue-on-error') {
       options.continueOnError = true;
+      continue;
+    }
+
+    if (arg === '--multi') {
+      options.multi = true;
       continue;
     }
 
@@ -117,12 +126,54 @@ async function readImageLinksFromFile(filePath) {
     .filter((line) => line && !line.startsWith('#'));
 }
 
+async function readInputData(filePath) {
+  const content = await fs.readFile(filePath, 'utf8');
+  const trimmed = content.trim();
+  if (!trimmed) return null;
+
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    return JSON.parse(trimmed);
+  }
+
+  return trimmed;
+}
+
 async function main() {
   try {
     const args = parseArgs(process.argv.slice(2));
 
     if (args.help) {
       printHelp();
+      return;
+    }
+
+    if (args.multi) {
+      if (!args.inputFile) {
+        throw new Error('Missing required option --input when using --multi');
+      }
+
+      const inputPath = path.resolve(process.cwd(), args.inputFile);
+      const inputData = await readInputData(inputPath);
+      if (!inputData || typeof inputData === 'string') {
+        throw new Error('--multi requires JSON input data');
+      }
+
+      const manifests = await generateManifestsFromRecursiveData(inputData, {
+        continueOnError: Boolean(args.continueOnError),
+        defaultSummary: args.summary,
+        defaultRights: args.rights
+      });
+
+      const output = `${JSON.stringify(manifests, null, 2)}\n`;
+
+      if (args.output) {
+        const outputPath = path.resolve(process.cwd(), args.output);
+        await fs.writeFile(outputPath, output, 'utf8');
+        process.stdout.write(`Wrote ${manifests.length} manifests to ${outputPath}\n`);
+        return;
+      }
+
+      process.stdout.write(output);
       return;
     }
 

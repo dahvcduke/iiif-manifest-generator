@@ -56,10 +56,21 @@ iiif-manifest --help
 iiif-manifest --id <manifest-id> --label <manifest-label> [options] <iiif-image-url...>
 ```
 
-### Required options
+Multi-manifest mode:
+
+```bash
+iiif-manifest --multi --input <manifests.json> [options] [--output manifests.json]
+```
+
+### Required options (single-manifest mode)
 
 - `--id <url>`: Manifest ID
 - `--label <text>`: Manifest label
+
+### Required options (`--multi` mode)
+
+- `--multi`
+- `--input <file>` (JSON object/array)
 
 ### Input sources for image links
 
@@ -74,6 +85,7 @@ iiif-manifest --id <manifest-id> --label <manifest-label> [options] <iiif-image-
 - `--output <file>`: write JSON to file (default: stdout)
 - `--summary <text>`: optional manifest summary
 - `--rights <uri>`: optional rights URI
+- `--multi`: generate multiple manifests from recursive JSON input
 - `--continue-on-error`: continue if `info.json` fetch fails
 - `--help`: show help
 
@@ -128,6 +140,48 @@ iiif-manifest \
   --label "Book 1" \
   --input images.json
 ```
+
+### 4) Generate multiple manifests from recursive JSON
+
+`manifests-input.json`:
+
+```json
+{
+  "collections": [
+    {
+      "manifestId": "https://example.org/iiif/book-1/manifest",
+      "label": "Book 1",
+      "images": {
+        "pages": [
+          "https://images.example.org/iiif/book1-page1/full/max/0/default.jpg",
+          "https://images.example.org/iiif/book1-page2/full/max/0/default.jpg"
+        ]
+      }
+    },
+    {
+      "id": "https://example.org/iiif/book-2/manifest",
+      "title": "Book 2",
+      "imageLinks": [
+        "https://images.example.org/iiif/book2-page1/full/max/0/default.jpg",
+        "https://images.example.org/iiif/book2-page2/full/max/0/default.jpg"
+      ]
+    }
+  ]
+}
+```
+
+Run:
+
+```bash
+iiif-manifest --multi --input manifests-input.json --output manifests.json
+```
+
+Notes for `--multi` JSON:
+
+- The tool recursively scans for objects with `manifestId` or `id` plus nested image links.
+- Label can be `manifestLabel`, `label`, `title`, or `name`.
+- Image data can be nested under `images`, `imageLinks`, `iiifImages`, or `imageUrls`.
+- Output is a JSON array of manifest objects.
 
 ## Notes
 
