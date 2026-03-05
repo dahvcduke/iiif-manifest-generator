@@ -19,9 +19,9 @@ pnpm-debug.log*
 dist/
 build/
 coverage/
+manifests/
+images/
 
 # Editor
 .vscode/
 .idea/
-
-images/

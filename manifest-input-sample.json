@@ -1,0 +1,24 @@
+{
+  "collections": [
+    {
+      "manifestId": "https://example.org/iiif/book-1/manifest",
+      "filename": "book-1-manifest.json",
+      "label": "Book 1",
+      "images": {
+        "pages": [
+          "https://images.example.org/iiif/book1-page1/full/max/0/default.jpg",
+          "https://images.example.org/iiif/book1-page2/full/max/0/default.jpg"
+        ]
+      }
+    },
+    {
+      "id": "https://example.org/iiif/book-2/manifest",
+      "filename": "book-2-manifest.json",
+      "title": "Book 2",
+      "imageLinks": [
+        "https://images.example.org/iiif/book2-page1/full/max/0/default.jpg",
+        "https://images.example.org/iiif/book2-page2/full/max/0/default.jpg"
+      ]
+    }
+  ]
+}

@@ -147,6 +147,11 @@ function collectManifestObjectsRecursive(node, manifests) {
 
   const manifestId = node.manifestId || node.id || node['@id'];
   const labelCandidate = node.manifestLabel || node.label || node.title || node.name;
+  const filenameCandidate = node.filename || node.fileName;
+  const filename =
+    typeof filenameCandidate === 'string' && filenameCandidate.trim()
+      ? filenameCandidate.trim()
+      : undefined;
   const imageLinks = extractImageLinksFromManifestObject(node);
 
   if (manifestId && imageLinks.length > 0) {
@@ -155,6 +160,7 @@ function collectManifestObjectsRecursive(node, manifests) {
       label: normalizeLabel(labelCandidate),
       summary: typeof node.summary === 'string' ? node.summary : undefined,
       rights: typeof node.rights === 'string' ? node.rights : undefined,
+      filename,
       imageLinks
     });
     return;
@@ -264,7 +270,13 @@ async function generateManifestFromImageLinks(options) {
 }
 
 async function generateManifestsFromRecursiveData(data, options = {}) {
-  const { continueOnError = false, defaultRights, defaultSummary } = options;
+  const {
+    continueOnError = false,
+    defaultRights,
+    defaultSummary,
+    includeFilenames = false,
+    requireFilename = false
+  } = options;
   const found = [];
   collectManifestObjectsRecursive(data, found);
 
@@ -276,6 +288,10 @@ async function generateManifestsFromRecursiveData(data, options = {}) {
 
   const manifests = [];
   for (const manifestInput of found) {
+    if (requireFilename && !manifestInput.filename) {
+      throw new Error(`Missing filename for manifest ${manifestInput.manifestId}`);
+    }
+
     const manifest = await generateManifestFromImageLinks({
       manifestId: manifestInput.manifestId,
       label: manifestInput.label,
@@ -284,6 +300,14 @@ async function generateManifestsFromRecursiveData(data, options = {}) {
       rights: manifestInput.rights || defaultRights,
       continueOnError
     });
+    if (includeFilenames) {
+      manifests.push({
+        manifest,
+        filename: manifestInput.filename
+      });
+      continue;
+    }
+
     manifests.push(manifest);
   }
 

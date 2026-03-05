@@ -12,13 +12,14 @@ function printHelp() {
     `iiif-manifest - generate an IIIF Presentation 3 manifest\n\n` +
       `Usage:\n` +
       `  iiif-manifest --id <manifest-id> --label <manifest-label> [options] <iiif-image-url...>\n\n` +
+      `  iiif-manifest --multi --input <manifests.json> [options]\n\n` +
       `Options:\n` +
       `  --id <url>              Manifest id (required)\n` +
       `  --label <text>          Manifest label (required)\n` +
       `  --images <csv>          Comma-separated IIIF image links\n` +
       `  --input <file>          Text or JSON file with image links\n` +
       `  --multi                 Generate multiple manifests from recursive JSON input\n` +
-      `  --output <file>         Write manifest JSON to file (default: stdout)\n` +
+      `  --output <path>         Output file (single mode) or folder (multi mode)\n` +
       `  --summary <text>        Optional manifest summary\n` +
       `  --rights <uri>          Optional rights statement URI\n` +
       `  --continue-on-error     Skip failed info.json requests\n` +
@@ -29,6 +30,20 @@ function printHelp() {
       `  iiif-manifest --id https://example.org/iiif/book-1/manifest --label "Book 1" \\\n` +
       `    --input ./images.txt --output ./manifest.json\n`
   );
+}
+
+function normalizeOutputFilename(filename) {
+  const value = String(filename || '').trim();
+  if (!value) {
+    throw new Error('Each manifest input object must include a non-empty filename field');
+  }
+
+  const basename = path.basename(value);
+  if (basename !== value) {
+    throw new Error(`Invalid filename "${value}". Use a file name without directories.`);
+  }
+
+  return basename.toLowerCase().endsWith('.json') ? basename : `${basename}.json`;
 }
 
 function parseArgs(argv) {
@@ -158,22 +173,32 @@ async function main() {
         throw new Error('--multi requires JSON input data');
       }
 
-      const manifests = await generateManifestsFromRecursiveData(inputData, {
+      const manifestEntries = await generateManifestsFromRecursiveData(inputData, {
         continueOnError: Boolean(args.continueOnError),
         defaultSummary: args.summary,
-        defaultRights: args.rights
+        defaultRights: args.rights,
+        includeFilenames: true,
+        requireFilename: true
       });
 
-      const output = `${JSON.stringify(manifests, null, 2)}\n`;
+      const outputDir = path.resolve(process.cwd(), args.output || 'build/manifests');
+      await fs.mkdir(outputDir, { recursive: true });
 
-      if (args.output) {
-        const outputPath = path.resolve(process.cwd(), args.output);
-        await fs.writeFile(outputPath, output, 'utf8');
-        process.stdout.write(`Wrote ${manifests.length} manifests to ${outputPath}\n`);
-        return;
+      const seenFileNames = new Set();
+
+      for (const entry of manifestEntries) {
+        const fileName = normalizeOutputFilename(entry.filename);
+        const dedupeKey = fileName.toLowerCase();
+        if (seenFileNames.has(dedupeKey)) {
+          throw new Error(`Duplicate filename in input: ${fileName}`);
+        }
+
+        seenFileNames.add(dedupeKey);
+        const outputPath = path.join(outputDir, fileName);
+        await fs.writeFile(outputPath, `${JSON.stringify(entry.manifest, null, 2)}\n`, 'utf8');
       }
 
-      process.stdout.write(output);
+      process.stdout.write(`Wrote ${manifestEntries.length} manifests to ${outputDir}\n`);
       return;
     }
 

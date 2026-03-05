@@ -59,7 +59,7 @@ iiif-manifest --id <manifest-id> --label <manifest-label> [options] <iiif-image-
 Multi-manifest mode:
 
 ```bash
-iiif-manifest --multi --input <manifests.json> [options] [--output manifests.json]
+iiif-manifest --multi --input <manifests.json> [options] [--output <output-folder>]
 ```
 
 ### Required options (single-manifest mode)
@@ -71,6 +71,7 @@ iiif-manifest --multi --input <manifests.json> [options] [--output manifests.jso
 
 - `--multi`
 - `--input <file>` (JSON object/array)
+- `filename` field on each manifest object in the input JSON
 
 ### Input sources for image links
 
@@ -82,7 +83,9 @@ iiif-manifest --multi --input <manifests.json> [options] [--output manifests.jso
 
 ### Other options
 
-- `--output <file>`: write JSON to file (default: stdout)
+- `--output <path>`:
+  - single mode: write one JSON file (default: stdout)
+  - multi mode: output folder for per-manifest files (default: `build/manifests`)
 - `--summary <text>`: optional manifest summary
 - `--rights <uri>`: optional rights URI
 - `--multi`: generate multiple manifests from recursive JSON input
@@ -143,13 +146,16 @@ iiif-manifest \
 
 ### 4) Generate multiple manifests from recursive JSON
 
-`manifests-input.json`:
+A ready-to-run sample is included in this repository root at `manifest-input-sample.json`.
+
+`manifest-input-sample.json`:
 
 ```json
 {
   "collections": [
     {
       "manifestId": "https://example.org/iiif/book-1/manifest",
+      "filename": "book-1-manifest.json",
       "label": "Book 1",
       "images": {
         "pages": [
@@ -160,6 +166,7 @@ iiif-manifest \
     },
     {
       "id": "https://example.org/iiif/book-2/manifest",
+      "filename": "book-2-manifest.json",
       "title": "Book 2",
       "imageLinks": [
         "https://images.example.org/iiif/book2-page1/full/max/0/default.jpg",
@@ -173,15 +180,16 @@ iiif-manifest \
 Run:
 
 ```bash
-iiif-manifest --multi --input manifests-input.json --output manifests.json
+iiif-manifest --multi --input manifest-input-sample.json --output ./manifests
 ```
 
 Notes for `--multi` JSON:
 
 - The tool recursively scans for objects with `manifestId` or `id` plus nested image links.
+- Each manifest object must include a `filename` field (for example, `book-1-manifest.json`).
 - Label can be `manifestLabel`, `label`, `title`, or `name`.
 - Image data can be nested under `images`, `imageLinks`, `iiifImages`, or `imageUrls`.
-- Output is a JSON array of manifest objects.
+- The tool writes one manifest JSON file per object into the output folder.
 
 ## Notes
 
