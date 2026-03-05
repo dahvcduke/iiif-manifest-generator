@@ -275,8 +275,15 @@ async function generateManifestsFromRecursiveData(data, options = {}) {
     defaultRights,
     defaultSummary,
     includeFilenames = false,
-    requireFilename = false
+    requireFilename = false,
+    onManifest
   } = options;
+
+  const hasOnManifest = typeof onManifest === 'function';
+  if (onManifest !== undefined && !hasOnManifest) {
+    throw new Error('onManifest must be a function');
+  }
+
   const found = [];
   collectManifestObjectsRecursive(data, found);
 
@@ -300,15 +307,20 @@ async function generateManifestsFromRecursiveData(data, options = {}) {
       rights: manifestInput.rights || defaultRights,
       continueOnError
     });
-    if (includeFilenames) {
-      manifests.push({
-        manifest,
-        filename: manifestInput.filename
-      });
+
+    const manifestOutput = includeFilenames
+      ? {
+          manifest,
+          filename: manifestInput.filename
+        }
+      : manifest;
+
+    if (hasOnManifest) {
+      await onManifest(manifestOutput, manifestInput);
       continue;
     }
 
-    manifests.push(manifest);
+    manifests.push(manifestOutput);
   }
 
   return manifests;

@@ -173,32 +173,34 @@ async function main() {
         throw new Error('--multi requires JSON input data');
       }
 
-      const manifestEntries = await generateManifestsFromRecursiveData(inputData, {
-        continueOnError: Boolean(args.continueOnError),
-        defaultSummary: args.summary,
-        defaultRights: args.rights,
-        includeFilenames: true,
-        requireFilename: true
-      });
-
       const outputDir = path.resolve(process.cwd(), args.output || 'build/manifests');
       await fs.mkdir(outputDir, { recursive: true });
 
       const seenFileNames = new Set();
+      let writtenCount = 0;
 
-      for (const entry of manifestEntries) {
-        const fileName = normalizeOutputFilename(entry.filename);
-        const dedupeKey = fileName.toLowerCase();
-        if (seenFileNames.has(dedupeKey)) {
-          throw new Error(`Duplicate filename in input: ${fileName}`);
+      await generateManifestsFromRecursiveData(inputData, {
+        continueOnError: Boolean(args.continueOnError),
+        defaultSummary: args.summary,
+        defaultRights: args.rights,
+        includeFilenames: true,
+        requireFilename: true,
+        onManifest: async (entry) => {
+          const fileName = normalizeOutputFilename(entry.filename);
+          const dedupeKey = fileName.toLowerCase();
+          if (seenFileNames.has(dedupeKey)) {
+            throw new Error(`Duplicate filename in input: ${fileName}`);
+          }
+
+          seenFileNames.add(dedupeKey);
+          const outputPath = path.join(outputDir, fileName);
+          await fs.writeFile(outputPath, `${JSON.stringify(entry.manifest, null, 2)}\n`, 'utf8');
+          writtenCount += 1;
+          process.stdout.write(`Wrote ${outputPath}\n`);
         }
+      });
 
-        seenFileNames.add(dedupeKey);
-        const outputPath = path.join(outputDir, fileName);
-        await fs.writeFile(outputPath, `${JSON.stringify(entry.manifest, null, 2)}\n`, 'utf8');
-      }
-
-      process.stdout.write(`Wrote ${manifestEntries.length} manifests to ${outputDir}\n`);
+      process.stdout.write(`Wrote ${writtenCount} manifests to ${outputDir}\n`);
       return;
     }
 

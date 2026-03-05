@@ -190,6 +190,7 @@ Notes for `--multi` JSON:
 - Label can be `manifestLabel`, `label`, `title`, or `name`.
 - Image data can be nested under `images`, `imageLinks`, `iiifImages`, or `imageUrls`.
 - The tool writes one manifest JSON file per object into the output folder.
+- Manifests are generated and written one by one (streamed), which keeps memory usage lower.
 
 ## Notes
 
