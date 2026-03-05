@@ -9,7 +9,7 @@
   },
   "scripts": {
     "manifest": "node bin/iiif-manifest.js",
-    "manifest-input:from-folders": "python3 scripts/generate_manifest_input_from_folders.py",
+    "manifest-input:from-folders": "node scripts/generate_manifest_input_from_folders.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {

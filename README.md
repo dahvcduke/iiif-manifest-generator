@@ -192,12 +192,6 @@ Notes for `--multi` JSON:
 - The tool writes one manifest JSON file per object into the output folder.
 - Manifests are generated and written one by one (streamed), which keeps memory usage lower.
 
-## Notes
-
-- The tool creates one Canvas per image.
-- It attempts to resolve dimensions from IIIF `info.json` when possible.
-- If metadata fetch fails, use `--continue-on-error` to still produce a manifest.
-
 ## Generate input from folders
 
 Use the reusable script to build a multi-manifest input JSON by counting files in each subfolder.
@@ -208,12 +202,35 @@ Default run:
 npm run manifest-input:from-folders
 ```
 
+Show options:
+
+```bash
+npm run manifest-input:from-folders -- --help
+```
+
+Pass custom arguments via npm (use `--` before script args):
+
+```bash
+npm run manifest-input:from-folders -- \
+  --images-root ./images \
+  --output ./manifest-input-new.json \
+  --manifest-base-url https://example.org/iiif/manifests \
+  --iiif-base-url https://images.example.org/iiif/3/my-collection \
+  --include-empty-folders
+```
+
 Custom paths/base URLs:
 
 ```bash
-python3 scripts/generate_manifest_input_from_folders.py \
+node scripts/generate_manifest_input_from_folders.js \
   --images-root ./images \
   --output ./manifest-input-new.json \
   --manifest-base-url https://example.org/iiif/manifests \
   --iiif-base-url https://images.example.org/iiif/3/my-collection
 ```
+
+## Notes
+
+- The tool creates one Canvas per image.
+- It attempts to resolve dimensions from IIIF `info.json` when possible.
+- If metadata fetch fails, use `--continue-on-error` to still produce a manifest.
